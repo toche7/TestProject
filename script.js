@@ -83,13 +83,13 @@ function draw() {
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#f59e0b';
+  ctx.fillStyle = '#ec4899';
   snake.forEach((segment, index) => {
     ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
     if (index === 0) {
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#f472b6';
       ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#ec4899';
     }
   });
 
