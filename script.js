@@ -2,6 +2,7 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const restartButton = document.getElementById('restartButton');
+const musicButton = document.getElementById('musicButton');
 
 const gridSize = 20;
 const tileCount = canvas.width / gridSize;
@@ -15,8 +16,104 @@ let obstacles = [];
 let score = 0;
 let gameOver = false;
 let gameInterval;
+let gameOverSoundPlayed = false;
+
+let audioContext;
+let musicInterval;
+let musicStep = 0;
+let musicEnabled = true;
+
+const melody = [
+  261.63, 329.63, 392.0, 329.63,
+  293.66, 349.23, 440.0, 349.23,
+];
+
+function ensureAudioContext() {
+  if (!audioContext) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    audioContext = new AudioCtx();
+  }
+
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  return audioContext;
+}
+
+function playTone(frequency, durationMs, type = 'triangle', volume = 0.05, startDelay = 0) {
+  const audio = ensureAudioContext();
+  if (!audio) return;
+
+  const now = audio.currentTime + startDelay;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, now);
+
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
+
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+
+  oscillator.start(now);
+  oscillator.stop(now + durationMs / 1000 + 0.02);
+}
+
+function startMusic() {
+  if (!musicEnabled || musicInterval) return;
+
+  playTone(melody[musicStep % melody.length], 180, 'sine', 0.03);
+  musicStep += 1;
+
+  musicInterval = setInterval(() => {
+    playTone(melody[musicStep % melody.length], 180, 'sine', 0.03);
+    musicStep += 1;
+  }, 240);
+}
+
+function stopMusic() {
+  if (musicInterval) {
+    clearInterval(musicInterval);
+    musicInterval = null;
+  }
+}
+
+function playEatSfx() {
+  playTone(523.25, 90, 'square', 0.06, 0);
+  playTone(659.25, 100, 'square', 0.06, 0.05);
+}
+
+function playGameOverSfx() {
+  playTone(440.0, 180, 'sawtooth', 0.05, 0);
+  playTone(329.63, 220, 'sawtooth', 0.05, 0.12);
+  playTone(220.0, 280, 'sawtooth', 0.05, 0.26);
+}
+
+function updateMusicButtonLabel() {
+  musicButton.textContent = `Music: ${musicEnabled ? 'On' : 'Off'}`;
+}
+
+function toggleMusic() {
+  musicEnabled = !musicEnabled;
+  updateMusicButtonLabel();
+
+  if (musicEnabled) {
+    ensureAudioContext();
+    startMusic();
+  } else {
+    stopMusic();
+  }
+}
 
 function resetGame() {
+  ensureAudioContext();
+  startMusic();
+
   snake = [
     { x: 10, y: 10 },
     { x: 9, y: 10 },
@@ -26,6 +123,7 @@ function resetGame() {
   nextDirection = { x: 1, y: 0 };
   score = 0;
   gameOver = false;
+  gameOverSoundPlayed = false;
   scoreEl.textContent = '0';
   spawnObstacles();
   spawnFood();
@@ -85,6 +183,10 @@ function loop() {
     obstacles.some((obstacle) => obstacle.x === head.x && obstacle.y === head.y)
   ) {
     gameOver = true;
+    if (!gameOverSoundPlayed) {
+      playGameOverSfx();
+      gameOverSoundPlayed = true;
+    }
     draw();
     return;
   }
@@ -94,6 +196,7 @@ function loop() {
   if (head.x === food.x && head.y === food.y) {
     score += 1;
     scoreEl.textContent = score;
+    playEatSfx();
     spawnFood();
   } else {
     snake.pop();
@@ -113,7 +216,7 @@ function draw() {
     ctx.fillRect(obstacle.x * gridSize, obstacle.y * gridSize, gridSize - 1, gridSize - 1);
   });
 
-  ctx.fillStyle = '#f59e0b';
+  ctx.fillStyle = '#ec4899';
   snake.forEach((segment, index) => {
     ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
     if (index === 0) {
@@ -139,6 +242,9 @@ function draw() {
 function changeDirection(event) {
   if (gameOver) return;
 
+  ensureAudioContext();
+  startMusic();
+
   const keyMap = {
     ArrowUp: { x: 0, y: -1 },
     ArrowDown: { x: 0, y: 1 },
@@ -159,6 +265,8 @@ function changeDirection(event) {
 
 document.addEventListener('keydown', changeDirection);
 restartButton.addEventListener('click', resetGame);
+musicButton.addEventListener('click', toggleMusic);
 
+updateMusicButtonLabel();
 resetGame();
 draw();

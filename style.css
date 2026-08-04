@@ -38,6 +38,11 @@ h1 {
   font-size: 1rem;
 }
 
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
 button {
   border: 0;
   border-radius: 999px;
