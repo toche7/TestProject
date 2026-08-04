@@ -10,6 +10,8 @@ let snake = [];
 let direction = { x: 1, y: 0 };
 let nextDirection = { x: 1, y: 0 };
 let food = { x: 0, y: 0 };
+const obstacleCount = 4;
+let obstacles = [];
 let score = 0;
 let gameOver = false;
 let gameInterval;
@@ -25,9 +27,28 @@ function resetGame() {
   score = 0;
   gameOver = false;
   scoreEl.textContent = '0';
+  spawnObstacles();
   spawnFood();
   if (gameInterval) clearInterval(gameInterval);
   gameInterval = setInterval(loop, 120);
+}
+
+function spawnObstacles() {
+  obstacles = [];
+
+  while (obstacles.length < obstacleCount) {
+    const obstacle = {
+      x: Math.floor(Math.random() * tileCount),
+      y: Math.floor(Math.random() * tileCount),
+    };
+
+    const collidesWithSnake = snake.some((segment) => segment.x === obstacle.x && segment.y === obstacle.y);
+    const collidesWithObstacle = obstacles.some((item) => item.x === obstacle.x && item.y === obstacle.y);
+
+    if (!collidesWithSnake && !collidesWithObstacle) {
+      obstacles.push(obstacle);
+    }
+  }
 }
 
 function spawnFood() {
@@ -36,7 +57,10 @@ function spawnFood() {
     y: Math.floor(Math.random() * tileCount),
   };
 
-  while (snake.some((segment) => segment.x === food.x && segment.y === food.y)) {
+  while (
+    snake.some((segment) => segment.x === food.x && segment.y === food.y) ||
+    obstacles.some((obstacle) => obstacle.x === food.x && obstacle.y === food.y)
+  ) {
     food = {
       x: Math.floor(Math.random() * tileCount),
       y: Math.floor(Math.random() * tileCount),
@@ -57,7 +81,8 @@ function loop() {
     head.x >= tileCount ||
     head.y < 0 ||
     head.y >= tileCount ||
-    snake.some((segment) => segment.x === head.x && segment.y === head.y)
+    snake.some((segment) => segment.x === head.x && segment.y === head.y) ||
+    obstacles.some((obstacle) => obstacle.x === head.x && obstacle.y === head.y)
   ) {
     gameOver = true;
     draw();
@@ -82,6 +107,11 @@ function draw() {
 
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#78716c';
+  obstacles.forEach((obstacle) => {
+    ctx.fillRect(obstacle.x * gridSize, obstacle.y * gridSize, gridSize - 1, gridSize - 1);
+  });
 
   ctx.fillStyle = '#f59e0b';
   snake.forEach((segment, index) => {
