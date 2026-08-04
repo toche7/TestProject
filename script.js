@@ -1,0 +1,134 @@
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const restartButton = document.getElementById('restartButton');
+
+const gridSize = 20;
+const tileCount = canvas.width / gridSize;
+
+let snake = [];
+let direction = { x: 1, y: 0 };
+let nextDirection = { x: 1, y: 0 };
+let food = { x: 0, y: 0 };
+let score = 0;
+let gameOver = false;
+let gameInterval;
+
+function resetGame() {
+  snake = [
+    { x: 10, y: 10 },
+    { x: 9, y: 10 },
+    { x: 8, y: 10 },
+  ];
+  direction = { x: 1, y: 0 };
+  nextDirection = { x: 1, y: 0 };
+  score = 0;
+  gameOver = false;
+  scoreEl.textContent = '0';
+  spawnFood();
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(loop, 120);
+}
+
+function spawnFood() {
+  food = {
+    x: Math.floor(Math.random() * tileCount),
+    y: Math.floor(Math.random() * tileCount),
+  };
+
+  while (snake.some((segment) => segment.x === food.x && segment.y === food.y)) {
+    food = {
+      x: Math.floor(Math.random() * tileCount),
+      y: Math.floor(Math.random() * tileCount),
+    };
+  }
+}
+
+function loop() {
+  if (gameOver) return;
+
+  direction = nextDirection;
+  const head = { ...snake[0] };
+  head.x += direction.x;
+  head.y += direction.y;
+
+  if (
+    head.x < 0 ||
+    head.x >= tileCount ||
+    head.y < 0 ||
+    head.y >= tileCount ||
+    snake.some((segment) => segment.x === head.x && segment.y === head.y)
+  ) {
+    gameOver = true;
+    draw();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score += 1;
+    scoreEl.textContent = score;
+    spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#f59e0b';
+  snake.forEach((segment, index) => {
+    ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
+    if (index === 0) {
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1);
+      ctx.fillStyle = '#f59e0b';
+    }
+  });
+
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 1, gridSize - 1);
+
+  if (gameOver) {
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2 - 8);
+    ctx.font = '16px Arial';
+    ctx.fillText('Press Restart to play again', canvas.width / 2, canvas.height / 2 + 20);
+  }
+}
+
+function changeDirection(event) {
+  if (gameOver) return;
+
+  const keyMap = {
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 },
+  };
+
+  const newDirection = keyMap[event.key];
+  if (!newDirection) return;
+
+  const isOpposite =
+    newDirection.x === -direction.x && newDirection.y === -direction.y;
+
+  if (!isOpposite) {
+    nextDirection = newDirection;
+  }
+}
+
+document.addEventListener('keydown', changeDirection);
+restartButton.addEventListener('click', resetGame);
+
+resetGame();
+draw();
