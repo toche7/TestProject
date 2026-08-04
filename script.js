@@ -1,6 +1,7 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
 const restartButton = document.getElementById('restartButton');
 
 const gridSize = 20;
@@ -50,10 +51,12 @@ let scoreMultiplier = 1;
 let multiplierActive = false;
 let multiplierEndTime = 0;
 let score = 0;
+const maxLives = 3;
+let lives = maxLives;
 let gameOver = false;
 let gameInterval;
 
-function resetGame() {
+function resetGame(resetScore = true) {
   snake = [
     { x: 10, y: 10 },
     { x: 9, y: 10 },
@@ -72,7 +75,8 @@ function resetGame() {
   blinkItem = null;
   multiplierItem = null;
   gameOver = false;
-  scoreEl.textContent = '0';
+  scoreEl.textContent = score;
+  livesEl.textContent = lives;
   spawnObstacles();
   spawnFood();
   spawnBlinkItem();
@@ -154,8 +158,16 @@ function loop() {
     snake.some((segment) => segment.x === head.x && segment.y === head.y) ||
     (hitObstacle && !blinkEffectActive)
   ) {
-    gameOver = true;
-    draw();
+    lives -= 1;
+    livesEl.textContent = lives;
+
+    if (lives <= 0) {
+      gameOver = true;
+      draw();
+      return;
+    }
+
+    resetGame(false);
     return;
   }
 
@@ -259,6 +271,10 @@ function draw() {
   }
 }
 
+function handleRestart() {
+  resetGame();
+}
+
 function changeDirection(event) {
   if (gameOver) return;
 
@@ -281,7 +297,7 @@ function changeDirection(event) {
 }
 
 document.addEventListener('keydown', changeDirection);
-restartButton.addEventListener('click', resetGame);
+restartButton.addEventListener('click', handleRestart);
 
 resetGame();
 draw();
